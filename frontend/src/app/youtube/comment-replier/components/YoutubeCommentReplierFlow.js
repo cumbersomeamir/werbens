@@ -8,6 +8,8 @@ import {
   runYoutubeCommentReplier,
   getYoutubeCommentReplierStreamUrl,
 } from "@/api/services/socialService.js";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 function buildCommentUrl(videoId, commentId) {
   const v = String(videoId || "").trim();
@@ -133,6 +135,8 @@ export function YoutubeCommentReplierFlow() {
     setWaitRemainingMs(0);
     setActiveRunId("");
     setLiveConsideredCount(0);
+    const startedAt = Date.now();
+    track(EVENTS.WORKFLOW_STARTED, { workflow: "youtube_comment_replier" });
 
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
@@ -146,7 +150,17 @@ export function YoutubeCommentReplierFlow() {
         setLastRunAt(new Date().toISOString());
         setProgressPercent(100);
         setProgressMessage("Completed");
+        track(EVENTS.WORKFLOW_COMPLETED, {
+          workflow: "youtube_comment_replier",
+          duration_ms: Date.now() - startedAt,
+          posted_count: Number(response?.postedCount || 0),
+        });
       } catch (err) {
+        track(EVENTS.WORKFLOW_FAILED, {
+          workflow: "youtube_comment_replier",
+          duration_ms: Date.now() - startedAt,
+          error_type: err?.name || "unknown",
+        });
         setError(err?.message || "Failed to run YouTube comment replier.");
       } finally {
         setRunning(false);
@@ -213,6 +227,11 @@ export function YoutubeCommentReplierFlow() {
         setProgressMessage("Completed");
         setWaitRemainingMs(0);
         setRunning(false);
+        track(EVENTS.WORKFLOW_COMPLETED, {
+          workflow: "youtube_comment_replier",
+          duration_ms: Date.now() - startedAt,
+          posted_count: Number(payload?.postedCount || 0),
+        });
         source.close();
         eventSourceRef.current = null;
       });
@@ -220,6 +239,11 @@ export function YoutubeCommentReplierFlow() {
       source.addEventListener("failed", (event) => {
         const payload = parsePayload(event);
         completed = true;
+        track(EVENTS.WORKFLOW_FAILED, {
+          workflow: "youtube_comment_replier",
+          duration_ms: Date.now() - startedAt,
+          error_type: payload?.code || "run_failed",
+        });
         setError(payload?.message || payload?.error || "Failed to run YouTube comment replier.");
         setRunning(false);
         setWaitRemainingMs(0);
@@ -229,6 +253,11 @@ export function YoutubeCommentReplierFlow() {
 
       source.onerror = () => {
         if (completed) return;
+        track(EVENTS.WORKFLOW_FAILED, {
+          workflow: "youtube_comment_replier",
+          duration_ms: Date.now() - startedAt,
+          error_type: "stream_disconnected",
+        });
         setError("Progress stream disconnected. Please run again.");
         setRunning(false);
         setWaitRemainingMs(0);
@@ -236,6 +265,11 @@ export function YoutubeCommentReplierFlow() {
         eventSourceRef.current = null;
       };
     } catch (err) {
+      track(EVENTS.WORKFLOW_FAILED, {
+        workflow: "youtube_comment_replier",
+        duration_ms: Date.now() - startedAt,
+        error_type: err?.name || "unknown",
+      });
       setError(err?.message || "Failed to run YouTube comment replier.");
       setRunning(false);
     }

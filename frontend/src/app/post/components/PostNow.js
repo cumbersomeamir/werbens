@@ -9,6 +9,8 @@ import { API_ENDPOINTS } from "@/api/endpoints.js";
 import { XContentForm, LinkedInContentForm, InstagramContentForm, FacebookContentForm, GenericContentForm } from "./platforms";
 import { PLATFORM_LABELS, FRONTEND_PLATFORM_MAP, BACKEND_PLATFORM_MAP } from "./utils";
 import { PostToAllPanel } from "./post-to-all";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 function PlatformSelector({ availableTargets, selectedTargets, onToggle }) {
   // For Post Now, only allow single selection
@@ -227,6 +229,7 @@ export function PostNow() {
     }
     setSubmitting(true);
     setStatus(null);
+    const selectedPlatform = selectedTargets[0]?.platform || "unknown";
     try {
       // Build platform-specific content
       const contentPayload = {};
@@ -350,6 +353,12 @@ export function PostNow() {
           text: "Post published successfully!",
         });
       }
+
+      track(EVENTS.POST_PUBLISHED, {
+        platform: selectedPlatform,
+        target_count: selectedTargets.length,
+        delivery_state: data.results?.some((result) => result.status === "posted") ? "posted" : "queued",
+      });
       
       // Reset form after successful post
       setSelectedTargets([]);
@@ -378,6 +387,11 @@ export function PostNow() {
         facebook_link: "",
       });
     } catch (err) {
+      track(EVENTS.POST_PUBLISH_FAILED, {
+        platform: selectedPlatform,
+        target_count: selectedTargets.length,
+        error_type: err?.name || "unknown",
+      });
       console.error("Post submission error:", err);
       const errorMessage = err.message || err.data?.error || err.data?.message || "Failed to post.";
       setStatus({ 

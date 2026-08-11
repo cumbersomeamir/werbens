@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const MEDIA_ACCEPT = ".mp4,.webm,.mov,.m4v,.jpg,.jpeg,.png,.webp,.gif";
 
@@ -457,11 +459,13 @@ function PortfolioItemCard({
   const [fileName, setFileName] = useState(item.fileName);
   const [targetCategory, setTargetCategory] = useState(item.category);
   const [busyAction, setBusyAction] = useState("");
+  const mediaStartedRef = useRef(false);
 
   useEffect(() => {
     setFileName(item.fileName);
     setTargetCategory(item.category);
     setHasError(false);
+    mediaStartedRef.current = false;
   }, [item.fileName, item.category, item.mediaUrl]);
 
   const extension = String(item.extension || item.type || "media").toUpperCase();
@@ -560,12 +564,28 @@ function PortfolioItemCard({
             poster={item.thumbnailUrl || undefined}
             src={item.mediaUrl}
             onPlay={(event) => {
+              if (!mediaStartedRef.current) {
+                mediaStartedRef.current = true;
+                track(EVENTS.PORTFOLIO_MEDIA_STARTED, {
+                  category: item.category,
+                  media_id: item.id || item.fileName,
+                  media_type: "video",
+                });
+              }
               document.querySelectorAll("video").forEach((video) => {
                 if (video !== event.currentTarget) {
                   video.pause();
                 }
               });
             }}
+            onEnded={(event) =>
+              track(EVENTS.PORTFOLIO_MEDIA_COMPLETED, {
+                category: item.category,
+                media_id: item.id || item.fileName,
+                media_type: "video",
+                duration_seconds: Math.round(event.currentTarget.duration || 0),
+              })
+            }
             onError={() => setHasError(true)}
           />
         )}
@@ -916,6 +936,10 @@ export function PortfolioGallery({ apiBase, catalog, error, initialCategorySlug 
   }, [activeCategory, categories, initialCategorySlug]);
 
   const handleCategoryChange = (categoryId, categoryName = "") => {
+    track(EVENTS.PORTFOLIO_CATEGORY_SELECTED, {
+      category: categoryId === "all" ? "All" : categoryName,
+      category_id: categoryId,
+    });
     setActiveCategory(categoryId);
     window.history.pushState(null, "", getPortfolioUrl(categoryId === "all" ? "" : categoryName));
     window.requestAnimationFrame(() => {

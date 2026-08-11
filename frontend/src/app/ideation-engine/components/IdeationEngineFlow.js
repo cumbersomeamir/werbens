@@ -10,6 +10,8 @@ import {
   addYoutubeIdeationTrackedChannel,
   removeYoutubeIdeationTrackedChannel,
 } from "@/api/services/socialService";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 function formatNumber(value) {
   const num = Number(value);
@@ -324,10 +326,23 @@ export function IdeationEngineFlow() {
 
     setSearchLoading(true);
     setError("");
+    const startedAt = Date.now();
+    track(EVENTS.WORKFLOW_STARTED, { workflow: "ideation_channel_search" });
     try {
       const response = await searchYoutubeIdeationChannels(userId, q, { channelId: selectedChannelId });
-      setSearchResults(Array.isArray(response?.results) ? response.results : []);
+      const results = Array.isArray(response?.results) ? response.results : [];
+      setSearchResults(results);
+      track(EVENTS.WORKFLOW_COMPLETED, {
+        workflow: "ideation_channel_search",
+        duration_ms: Date.now() - startedAt,
+        result_count: results.length,
+      });
     } catch (err) {
+      track(EVENTS.WORKFLOW_FAILED, {
+        workflow: "ideation_channel_search",
+        duration_ms: Date.now() - startedAt,
+        error_type: err?.name || "unknown",
+      });
       setSearchResults([]);
       setError(err?.message || "Failed to search channels.");
     } finally {

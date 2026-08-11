@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { formatPrice } from "@/components/CurrencySelector";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const PLAN_PRICES = {
   basic: { US: 20, GB: 20, IN: 2000 },
@@ -79,6 +81,7 @@ export function PlanCards({ country }) {
 
             <Link
               href="/onboarding"
+              onClick={() => track(EVENTS.PLAN_SELECTED, { offering: "app_pricing", plan: "basic", country, amount: PLAN_PRICES.basic[country] ?? PLAN_PRICES.basic.US })}
               className="mt-10 block w-full rounded-xl border-2 border-werbens-dark-cyan bg-transparent py-3.5 text-center font-semibold text-werbens-dark-cyan transition-all duration-300 hover:bg-werbens-dark-cyan hover:text-white hover:shadow-lg min-h-[48px] flex items-center justify-center focus-ring"
             >
               Choose Basic
@@ -116,6 +119,7 @@ export function PlanCards({ country }) {
 
             <Link
               href="/onboarding"
+              onClick={() => track(EVENTS.PLAN_SELECTED, { offering: "app_pricing", plan: "pro", country, amount: PLAN_PRICES.pro[country] ?? PLAN_PRICES.pro.US })}
               className="animate-pulse-glow mt-10 block w-full rounded-xl bg-gradient-to-r from-werbens-light-cyan to-werbens-dark-cyan py-3.5 text-center font-semibold text-white transition-all duration-300 hover:opacity-90 hover:shadow-xl min-h-[48px] flex items-center justify-center focus-ring"
             >
               Choose Pro
@@ -144,6 +148,7 @@ export function PlanCards({ country }) {
 
             <Link
               href="/onboarding"
+              onClick={() => track(EVENTS.PLAN_SELECTED, { offering: "app_pricing", plan: "scaler", country, amount: PLAN_PRICES.scaler[country] ?? PLAN_PRICES.scaler.US })}
               className="mt-10 block w-full rounded-xl border-2 border-werbens-dark-cyan bg-transparent py-3.5 text-center font-semibold text-werbens-dark-cyan transition-all duration-300 hover:bg-werbens-dark-cyan hover:text-white hover:shadow-lg min-h-[48px] flex items-center justify-center focus-ring"
             >
               Choose Scaler
@@ -174,6 +179,7 @@ export function PlanCards({ country }) {
 
             <Link
               href="/onboarding"
+              onClick={() => track(EVENTS.PLAN_SELECTED, { offering: "app_pricing", plan: "enterprise", country, amount: PLAN_PRICES.enterprise[country] ?? PLAN_PRICES.enterprise.US })}
               className="mt-10 block w-full rounded-xl border-2 border-werbens-dark-cyan bg-transparent py-3.5 text-center font-semibold text-werbens-dark-cyan transition-all duration-300 hover:bg-werbens-dark-cyan hover:text-white hover:shadow-lg min-h-[48px] flex items-center justify-center focus-ring"
             >
               Talk to sales

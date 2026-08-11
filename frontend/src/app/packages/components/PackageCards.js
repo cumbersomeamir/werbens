@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { formatPrice } from "@/components/CurrencySelector";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const packages = [
   {
@@ -150,6 +154,14 @@ function PackageCard({ item, country }) {
 
       <Link
         href="/onboarding"
+        onClick={() =>
+          track(EVENTS.PLAN_SELECTED, {
+            offering: "content_packages",
+            plan: item.name.toLowerCase(),
+            country,
+            amount: item.price[country] ?? item.price.US,
+          })
+        }
         className={
           light
             ? "animate-pulse-glow mt-10 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-gradient-to-r from-werbens-light-cyan to-werbens-dark-cyan py-3.5 text-center font-semibold text-white transition-all duration-300 hover:opacity-90 hover:shadow-xl focus-ring"

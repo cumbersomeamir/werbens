@@ -2,6 +2,7 @@ import "./globals.css";
 import { AuthSessionProvider } from "@/components/SessionProvider";
 import { AuthGuard } from "@/components/AuthGuard";
 import { Header } from "@/components/Header";
+import { MixpanelProvider } from "@/analytics/MixpanelProvider";
 import { Manrope, Space_Grotesk } from "next/font/google";
 import { appUrl, productDescription } from "./seoPages";
 
@@ -94,12 +95,14 @@ try {
           }}
         />
         <AuthSessionProvider>
-          <AuthGuard>
-            <Header />
-            <div className="pt-28 sm:pt-32">
-              {children}
-            </div>
-          </AuthGuard>
+          <MixpanelProvider>
+            <AuthGuard>
+              <Header />
+              <div className="pt-28 sm:pt-32">
+                {children}
+              </div>
+            </AuthGuard>
+          </MixpanelProvider>
         </AuthSessionProvider>
       </body>
     </html>

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { get, post, put } from "@/api/client.js";
 import { API_ENDPOINTS } from "@/api/endpoints.js";
 import { PLATFORM_LABELS } from "../utils";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const IMAGE_MAX_BYTES = 12 * 1024 * 1024;
 const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
@@ -318,12 +320,28 @@ export function PostToAllPanel({ userId }) {
       const resultText = summarizeResponse(data);
       const failed = Array.isArray(data?.results) ? data.results.filter((row) => row?.status === "failed") : [];
       if (failed.length > 0) {
+        track(EVENTS.POST_PUBLISH_FAILED, {
+          platform: "multiple",
+          target_count: selectedTargets.length,
+          failed_count: failed.length,
+          delivery_state: "partial_failure",
+        });
         const errText = failed.map((row) => `${row.platform}: ${row.error || "failed"}`).join(" | ");
         setStatus({ type: "error", text: `${resultText} | ${errText}` });
       } else {
+        track(EVENTS.POST_PUBLISHED, {
+          platform: "multiple",
+          target_count: selectedTargets.length,
+          delivery_state: Number(data?.summary?.posted || 0) > 0 ? "posted" : "queued",
+        });
         setStatus({ type: "success", text: `${resultText} | Post to all completed.` });
       }
     } catch (err) {
+      track(EVENTS.POST_PUBLISH_FAILED, {
+        platform: "multiple",
+        target_count: selectedTargets.length,
+        error_type: err?.name || "unknown",
+      });
       setStatus({ type: "error", text: err?.message || "Failed to run post-to-all." });
     } finally {
       setSubmitting(false);

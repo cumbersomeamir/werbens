@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { useCurrentUser } from "./useCurrentUser";
@@ -11,6 +11,8 @@ import { Step4VisualStyle } from "./steps/Step4VisualStyle";
 import { Step5HumanPresence } from "./steps/Step5HumanPresence";
 import { Step6VoiceDna } from "./steps/Step6VoiceDna";
 import { saveOnboarding } from "@/api/services/onboardingService.js";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const TOTAL_STEPS = 6;
 
@@ -41,6 +43,11 @@ export function OnboardingFlow() {
   const [data, setData] = useState(defaultData);
   const [saveError, setSaveError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const startedAtRef = useRef(Date.now());
+
+  useEffect(() => {
+    track(EVENTS.ONBOARDING_STARTED, { total_steps: TOTAL_STEPS });
+  }, []);
 
   const step = stepIndex + 1;
   const onBack = useCallback(() => {
@@ -50,7 +57,13 @@ export function OnboardingFlow() {
 
   const onNext = useCallback(() => {
     setSaveError("");
-    if (stepIndex < TOTAL_STEPS - 1) setStepIndex((i) => i + 1);
+    if (stepIndex < TOTAL_STEPS - 1) {
+      track(EVENTS.ONBOARDING_STEP_COMPLETED, {
+        step: stepIndex + 1,
+        next_step: stepIndex + 2,
+      });
+      setStepIndex((i) => i + 1);
+    }
   }, [stepIndex]);
 
   const handleSubmit = useCallback(
@@ -86,9 +99,20 @@ export function OnboardingFlow() {
           source: "onboarding_v1",
         };
         await saveOnboarding(payload);
+        track(EVENTS.ONBOARDING_COMPLETED, {
+          total_steps: TOTAL_STEPS,
+          duration_ms: Date.now() - startedAtRef.current,
+          primary_role: finalData.primaryRole || "not_set",
+          primary_goal: finalData.primaryGoal || "not_set",
+          priority_platform: finalData.priorityPlatform || "not_set",
+        });
         router.push("/automatic");
       } catch (err) {
         const msg = err?.data?.error || err?.message || "Could not save. Please try again.";
+        track(EVENTS.ONBOARDING_FAILED, {
+          step: TOTAL_STEPS,
+          error_type: err?.code || err?.name || "unknown",
+        });
         setSaveError(msg);
       } finally {
         setSubmitting(false);

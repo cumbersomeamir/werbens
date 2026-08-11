@@ -7,6 +7,8 @@ import { classifyPrompt } from "@/api/services/modelSwitcherService.js";
 import { getOrCreateSession, clearSession, getSessionMessages } from "@/api/services/sessionService.js";
 import { clearSessionId } from "@/utils/storage.js";
 import { ASPECT_RATIOS } from "@/constants/index.js";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 function ImageIcon() {
   return (
@@ -166,13 +168,22 @@ export function CreateChat() {
     setInput("");
     setImages([]);
     setIsGenerating(true);
+    const startedAt = Date.now();
+    let mode = "unknown";
+
+    track(EVENTS.CONTENT_GENERATION_STARTED, {
+      has_reference_images: imagesToUse.length > 0,
+      reference_image_count: imagesToUse.length,
+      aspect_ratio: aspectRatio,
+      prompt_length_bucket: promptText.length < 50 ? "short" : promptText.length < 200 ? "medium" : "long",
+    });
 
     setTimeout(scrollToBottom, 50);
 
     try {
       // Auto-detect generation mode using model-switcher
       const detectedType = await classifyPrompt(promptText);
-      const mode = detectedType.toLowerCase() === "image" ? "image" : "text";
+      mode = detectedType.toLowerCase() === "image" ? "image" : "text";
       setDetectedMode(mode);
 
       if (mode === "text") {
@@ -220,7 +231,18 @@ export function CreateChat() {
           throw new Error("No image in response");
         }
       }
+      track(EVENTS.CONTENT_GENERATION_COMPLETED, {
+        mode,
+        duration_ms: Date.now() - startedAt,
+        has_reference_images: imagesToUse.length > 0,
+        aspect_ratio: aspectRatio,
+      });
     } catch (err) {
+      track(EVENTS.CONTENT_GENERATION_FAILED, {
+        mode,
+        duration_ms: Date.now() - startedAt,
+        error_type: err?.name || "unknown",
+      });
       setMessages((prev) => [
         ...prev,
         {

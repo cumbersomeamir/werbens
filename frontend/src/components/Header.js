@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WerbensLogo } from "@/components/WerbensLogo";
 import { useCurrentUser } from "@/app/onboarding/components/useCurrentUser";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const PUBLIC_NAV_ITEMS = [
   { href: "/", label: "Home" },
@@ -42,12 +44,23 @@ const POST_ITEMS = [
 ];
 
 function NavLink({ href, label, muted, isActive, onClick, isCta, isSplash }) {
+  const handleClick = (event) => {
+    if (isCta || isSplash) {
+      track(EVENTS.CTA_CLICKED, {
+        cta: label,
+        destination: href,
+        location: "header",
+      });
+    }
+    onClick?.(event);
+  };
+
   if (isSplash) {
     return (
       <Link
         key={href}
         href={href}
-        onClick={onClick}
+        onClick={handleClick}
         className="
           group relative inline-flex items-center justify-center gap-1.5
           px-4 py-1.5 rounded-full text-sm font-medium
@@ -87,7 +100,7 @@ function NavLink({ href, label, muted, isActive, onClick, isCta, isSplash }) {
       <Link
         key={href}
         href={href}
-        onClick={onClick}
+        onClick={handleClick}
         className="
           inline-flex items-center justify-center
           px-5 py-1.5 rounded-full text-sm font-medium
@@ -108,7 +121,7 @@ function NavLink({ href, label, muted, isActive, onClick, isCta, isSplash }) {
     <Link
       key={href}
       href={href}
-      onClick={onClick}
+      onClick={handleClick}
       className={`
         relative inline-flex items-center text-sm transition-colors duration-300 ease-out
         py-3 px-4 rounded-lg min-h-[44px] md:py-1 md:px-1 md:min-h-0 md:rounded-none

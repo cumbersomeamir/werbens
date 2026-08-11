@@ -8,6 +8,8 @@ import {
   generateYoutubeTimePostingReport,
   getYoutubeTimePostingReportExcelUrl,
 } from "@/api/services/socialService";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 function formatNumber(value) {
   const num = Number(value);
@@ -309,12 +311,23 @@ export function ReportsFlow() {
     }
     setGenerating(true);
     setError("");
+    const startedAt = Date.now();
+    track(EVENTS.WORKFLOW_STARTED, { workflow: "youtube_posting_report" });
     try {
       const response = await generateYoutubeTimePostingReport(userId, {
         channelId: selectedChannelId,
       });
       setReport(response?.report || null);
+      track(EVENTS.WORKFLOW_COMPLETED, {
+        workflow: "youtube_posting_report",
+        duration_ms: Date.now() - startedAt,
+      });
     } catch (err) {
+      track(EVENTS.WORKFLOW_FAILED, {
+        workflow: "youtube_posting_report",
+        duration_ms: Date.now() - startedAt,
+        error_type: err?.name || "unknown",
+      });
       setError(err?.message || "Failed to generate report.");
     } finally {
       setGenerating(false);
@@ -323,6 +336,7 @@ export function ReportsFlow() {
 
   const handleDownload = () => {
     if (!userId || !selectedChannelId) return;
+    track(EVENTS.REPORT_DOWNLOADED, { report: "youtube_posting_time", format: "xlsx" });
     const url = getYoutubeTimePostingReportExcelUrl(userId, { channelId: selectedChannelId });
     window.open(url, "_blank", "noopener,noreferrer");
   };

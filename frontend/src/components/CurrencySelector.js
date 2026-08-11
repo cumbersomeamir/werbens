@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 export const COUNTRY_OPTIONS = [
   { code: "US", label: "United States", currency: "USD", symbol: "$" },
@@ -44,6 +46,11 @@ export function usePriceCountry(initialCountry = "") {
 
   function updateCountry(nextCountry) {
     const normalized = normalizeCountry(nextCountry);
+    track(EVENTS.COUNTRY_CHANGED, {
+      from_country: country,
+      to_country: normalized,
+      user_selected: true,
+    });
     setCountry(normalized);
     window.localStorage.setItem(STORAGE_KEY, normalized);
   }

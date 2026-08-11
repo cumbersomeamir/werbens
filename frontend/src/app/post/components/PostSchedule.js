@@ -17,6 +17,8 @@ import {
   GenericContentForm,
 } from "./platforms";
 import { PLATFORM_LABELS, FRONTEND_PLATFORM_MAP, BACKEND_PLATFORM_MAP } from "./utils";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const CALENDAR_DAY_HEADERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const EVENT_COLORS = [
@@ -737,6 +739,11 @@ export function PostSchedule() {
         type: "success",
         text: insertedCount > 0 ? `Scheduled ${insertedCount} post${insertedCount > 1 ? "s" : ""} successfully.` : "Scheduled successfully.",
       });
+      track(EVENTS.POST_SCHEDULED, {
+        platform: selectedTarget.platform,
+        inserted_count: insertedCount,
+        hours_until_publish: Math.round((scheduleDate.getTime() - Date.now()) / 3600000),
+      });
 
       setContent((prev) => ({
         ...prev,
@@ -761,6 +768,10 @@ export function PostSchedule() {
       setSelectedDayKey(toDateKey(scheduleDate));
     } catch (err) {
       console.error("handleSubmit error:", err);
+      track(EVENTS.POST_SCHEDULE_FAILED, {
+        platform: selectedTarget?.platform || "unknown",
+        error_type: err?.name || "unknown",
+      });
       setStatus({ type: "error", text: err?.message || "Failed to schedule post." });
     } finally {
       setSubmitting(false);

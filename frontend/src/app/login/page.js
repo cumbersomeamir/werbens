@@ -10,6 +10,8 @@ import {
   signInWithPhoneNumber,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,6 +25,8 @@ export default function LoginPage() {
   const recaptchaRef = useRef(null);
 
   const handleGoogleLogin = () => {
+    window.sessionStorage.setItem("werbens-login-attempt", "google");
+    track(EVENTS.LOGIN_STARTED, { method: "google" });
     signIn("google", { callbackUrl: "/" });
   };
 
@@ -63,6 +67,7 @@ export default function LoginPage() {
     }
 
     setLoading(true);
+    track(EVENTS.LOGIN_STARTED, { method: "phone" });
     try {
       const verifier = ensureRecaptcha();
       if (!verifier) throw new Error("Could not init reCAPTCHA");
@@ -70,7 +75,13 @@ export default function LoginPage() {
       confirmationRef.current = conf;
       setStep("otp");
       setOtp("");
+      track(EVENTS.OTP_REQUESTED, { method: "phone" });
     } catch (err) {
+      track(EVENTS.LOGIN_FAILED, {
+        method: "phone",
+        stage: "otp_request",
+        error_type: err?.code || "unknown",
+      });
       setPhoneError(err.message || "Failed to send OTP");
     } finally {
       setLoading(false);
@@ -92,8 +103,14 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await confirmationRef.current.confirm(otp.trim());
+      track(EVENTS.LOGIN_COMPLETED, { method: "phone" });
       router.push("/");
     } catch (err) {
+      track(EVENTS.LOGIN_FAILED, {
+        method: "phone",
+        stage: "otp_verify",
+        error_type: err?.code || "unknown",
+      });
       setOtpError(err.message || "Invalid code");
     } finally {
       setLoading(false);

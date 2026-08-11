@@ -14,6 +14,8 @@ import {
   generateFeedbackLoopPreview,
   updateFeedbackLoopConfig,
 } from "@/api/services/socialService";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 function formatDateTime(value) {
   if (!value) return "-";
@@ -329,18 +331,31 @@ export function FeedbackLoopFlow() {
   }, [userId, selectedChannelId, shouldFastPoll, loadFeedbackData]);
 
   const runAction = async (key, operation, successMessage) => {
+    const startedAt = Date.now();
     setActionBusy(key);
     setError("");
     setNotice("");
+    track(EVENTS.WORKFLOW_STARTED, { workflow: "feedback_loop", action: key });
     try {
       await withTimeout(
         operation(),
         key === "trigger" ? 45000 : 30000,
         "Request is taking too long. It may still be processing on the server. Refresh in a few seconds."
       );
+      track(EVENTS.WORKFLOW_COMPLETED, {
+        workflow: "feedback_loop",
+        action: key,
+        duration_ms: Date.now() - startedAt,
+      });
       if (successMessage) setNotice(successMessage);
       await loadFeedbackData();
     } catch (err) {
+      track(EVENTS.WORKFLOW_FAILED, {
+        workflow: "feedback_loop",
+        action: key,
+        duration_ms: Date.now() - startedAt,
+        error_type: err?.name || "unknown",
+      });
       setError(err?.message || "Action failed.");
     } finally {
       setActionBusy("");

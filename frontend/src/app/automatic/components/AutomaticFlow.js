@@ -6,6 +6,8 @@ import { ImageViewer } from "./ImageViewer";
 import { useCurrentUser } from "@/app/onboarding/components/useCurrentUser";
 import { generateAutomatic, getAutomaticImages, deleteAutomaticImage } from "@/api/services/automaticService.js";
 import { getSocialAccounts } from "@/lib/socialApi";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const PLATFORM_LABELS = {
   x: "X",
@@ -111,8 +113,13 @@ export function AutomaticFlow() {
 
   const handleGenerate = async () => {
     if (!userId || isGenerating) return;
+    const startedAt = Date.now();
     setIsGenerating(true);
     setError(null);
+    track(EVENTS.WORKFLOW_STARTED, {
+      workflow: "automatic_content_generation",
+      platform: selectedPlatform || "priority",
+    });
 
     try {
       const result = await generateAutomatic({
@@ -129,7 +136,19 @@ export function AutomaticFlow() {
         };
         setItems((prev) => [newItem, ...prev]);
       }
+      track(EVENTS.WORKFLOW_COMPLETED, {
+        workflow: "automatic_content_generation",
+        platform: result?.platform || selectedPlatform || "priority",
+        duration_ms: Date.now() - startedAt,
+        asset_created: Boolean(result?.image),
+      });
     } catch (err) {
+      track(EVENTS.WORKFLOW_FAILED, {
+        workflow: "automatic_content_generation",
+        platform: selectedPlatform || "priority",
+        duration_ms: Date.now() - startedAt,
+        error_type: err?.name || "unknown",
+      });
       const message =
         err?.message ||
         err?.data?.error ||
@@ -276,4 +295,3 @@ export function AutomaticFlow() {
     </AutomaticLayout>
   );
 }
-

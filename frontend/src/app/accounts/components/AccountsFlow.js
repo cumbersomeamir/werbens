@@ -9,6 +9,8 @@ import Link from "next/link";
 import { useCurrentUser } from "@/app/onboarding/components/useCurrentUser";
 import { getSocialAccounts, getXAuthUrl, getYoutubeAuthUrl, getLinkedInAuthUrl, getPinterestAuthUrl, getMetaAuthUrl, getInstagramAuthUrl, disconnectAccount } from "@/lib/socialApi";
 import { updateContext, getContext, updateContextPlatform } from "@/api/services/contextService.js";
+import { track } from "@/analytics/client";
+import { EVENTS } from "@/analytics/events";
 
 const PLATFORM_IDS = [
   "instagram",
@@ -112,6 +114,7 @@ export function AccountsFlow() {
     const connected = searchParams.get("connected");
     const error = searchParams.get("error");
     if (connected) {
+      track(EVENTS.SOCIAL_CONNECTION_COMPLETED, { platform: connected });
       const label = connected === "x" ? "X (Twitter)" : connected === "youtube" ? "YouTube" : connected === "linkedin" ? "LinkedIn" : connected === "pinterest" ? "Pinterest" : connected === "facebook" ? "Facebook" : connected;
       const text = connected === "facebook" ? "Facebook connected. Your Pages and linked Instagram accounts will appear in Analytics." : connected === "instagram" ? "Instagram connected successfully." : `${label} connected successfully.`;
       setMessage({ type: "success", text });
@@ -119,6 +122,7 @@ export function AccountsFlow() {
       window.history.replaceState({}, "", window.location.pathname);
     }
     if (error) {
+      track(EVENTS.SOCIAL_CONNECTION_FAILED, { error_type: error });
       let text;
       if (error === "invalid_state") {
         text = "Connection expired. Try again.";
@@ -138,6 +142,7 @@ export function AccountsFlow() {
   }, [searchParams, loadAccounts]);
 
   const handleConnect = async (platformId) => {
+    track(EVENTS.SOCIAL_CONNECTION_STARTED, { platform: platformId });
     if (platformId === "twitter") {
       if (!userId) {
         setMessage({ type: "error", text: "Sign in to connect accounts." });
@@ -149,6 +154,7 @@ export function AccountsFlow() {
         const url = await getXAuthUrl(userId);
         window.location.href = url;
       } catch (err) {
+        track(EVENTS.SOCIAL_CONNECTION_FAILED, { platform: platformId, error_type: err?.name || "oauth_start_failed" });
         setMessage({ type: "error", text: err.message || "Could not start connection." });
         setConnectLoading(null);
       }
@@ -165,6 +171,7 @@ export function AccountsFlow() {
         const url = await getYoutubeAuthUrl(userId);
         window.location.href = url;
       } catch (err) {
+        track(EVENTS.SOCIAL_CONNECTION_FAILED, { platform: platformId, error_type: err?.name || "oauth_start_failed" });
         setMessage({ type: "error", text: err.message || "Could not start connection." });
         setConnectLoading(null);
       }
@@ -181,6 +188,7 @@ export function AccountsFlow() {
         const url = await getLinkedInAuthUrl(userId);
         window.location.href = url;
       } catch (err) {
+        track(EVENTS.SOCIAL_CONNECTION_FAILED, { platform: platformId, error_type: err?.name || "oauth_start_failed" });
         setMessage({ type: "error", text: err.message || "Could not start connection." });
         setConnectLoading(null);
       }
@@ -197,6 +205,7 @@ export function AccountsFlow() {
         const url = await getPinterestAuthUrl(userId);
         window.location.href = url;
       } catch (err) {
+        track(EVENTS.SOCIAL_CONNECTION_FAILED, { platform: platformId, error_type: err?.name || "oauth_start_failed" });
         setMessage({ type: "error", text: err.message || "Could not start connection." });
         setConnectLoading(null);
       }
@@ -213,6 +222,7 @@ export function AccountsFlow() {
         const url = await getMetaAuthUrl(userId);
         window.location.href = url;
       } catch (err) {
+        track(EVENTS.SOCIAL_CONNECTION_FAILED, { platform: platformId, error_type: err?.name || "oauth_start_failed" });
         setMessage({ type: "error", text: err.message || "Could not start connection." });
         setConnectLoading(null);
       }
@@ -229,6 +239,7 @@ export function AccountsFlow() {
         const url = await getInstagramAuthUrl(userId);
         window.location.href = url;
       } catch (err) {
+        track(EVENTS.SOCIAL_CONNECTION_FAILED, { platform: platformId, error_type: err?.name || "oauth_start_failed" });
         setMessage({ type: "error", text: err.message || "Could not start connection." });
         setConnectLoading(null);
       }

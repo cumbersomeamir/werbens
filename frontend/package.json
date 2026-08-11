@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "analytics:verify": "node scripts/verify-mixpanel.mjs"
   },
   "dependencies": {
     "firebase": "^11.0.2",
+    "mixpanel-browser": "^2.81.0",
     "next": "15.5.9",
     "next-auth": "^4.24.13",
     "react": "^19.0.0",
