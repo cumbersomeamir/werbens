@@ -69,6 +69,8 @@ export function FAQSection() {
               }`}
             >
               <button
+                aria-expanded={open === i}
+                aria-controls={`faq-answer-${i}`}
                 onClick={() => setOpen(open === i ? null : i)}
                 className="w-full text-left px-5 sm:px-7 py-5 sm:py-6 flex justify-between items-center gap-4 font-semibold text-werbens-dark-cyan hover:text-werbens-dark-cyan/80 transition-colors duration-200 text-[15px] sm:text-base"
               >
@@ -76,6 +78,8 @@ export function FAQSection() {
                 <ChevronIcon isOpen={open === i} />
               </button>
               <div
+                id={`faq-answer-${i}`}
+                aria-hidden={open !== i}
                 className="grid transition-all duration-300 ease-out"
                 style={{
                   gridTemplateRows: open === i ? "1fr" : "0fr",

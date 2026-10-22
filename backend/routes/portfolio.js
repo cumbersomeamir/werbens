@@ -17,7 +17,7 @@ import multer from "multer";
 import { preparePortfolioUpload } from "../lib/portfolioMediaProcessing.js";
 
 const CATALOG_TTL_MS = Math.max(1000, Number(process.env.PORTFOLIO_CATALOG_TTL_MS) || 5 * 60 * 1000);
-const ADMIN_PASSWORD = process.env.PORTFOLIO_ADMIN_PASSWORD || "JuiceWrld@999";
+const ADMIN_PASSWORD = process.env.PORTFOLIO_ADMIN_PASSWORD;
 const ADMIN_SECRET = process.env.PORTFOLIO_ADMIN_SECRET || randomBytes(32).toString("hex");
 const ADMIN_TOKEN_TTL_MS = Math.max(60_000, Number(process.env.PORTFOLIO_ADMIN_TOKEN_TTL_MS) || 6 * 60 * 60_000);
 const MAX_UPLOAD_BYTES = Math.max(1024 * 1024, Number(process.env.PORTFOLIO_MAX_UPLOAD_MB || 750) * 1024 * 1024);
@@ -616,6 +616,9 @@ export function portfolioAdminAuth(req, res, next) {
 }
 
 export async function createPortfolioAdminTokenHandler(req, res) {
+  if (!ADMIN_PASSWORD) {
+    return res.status(503).json({ error: "Portfolio admin access is not configured." });
+  }
   const password = String(req.body?.password || "");
   if (password !== ADMIN_PASSWORD) {
     res.status(401).json({ error: "Incorrect password." });

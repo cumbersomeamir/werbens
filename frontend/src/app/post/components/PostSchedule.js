@@ -87,14 +87,13 @@ function getMonthGridRange(monthCursor) {
   const year = monthCursor.getFullYear();
   const month = monthCursor.getMonth();
   const first = new Date(year, month, 1);
-  const last = new Date(year, month + 1, 0);
 
   const gridStart = new Date(first);
   gridStart.setDate(first.getDate() - first.getDay());
   gridStart.setHours(0, 0, 0, 0);
 
-  const gridEnd = new Date(last);
-  gridEnd.setDate(last.getDate() + (6 - last.getDay()));
+  const gridEnd = new Date(gridStart);
+  gridEnd.setDate(gridStart.getDate() + 41);
   gridEnd.setHours(23, 59, 59, 999);
 
   return { gridStart, gridEnd };

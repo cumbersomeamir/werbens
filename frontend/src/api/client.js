@@ -1,7 +1,7 @@
 /**
  * Centralized API client with error handling and interceptors
  */
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").replace(/\/+$/, "");
 
 function normalizeServerErrorMessage(message) {
   const text = String(message || "");
@@ -55,17 +55,18 @@ async function apiRequest(url, options = {}) {
 
   try {
     const response = await fetch(`${API_BASE}${url}`, config);
+    if (response.status === 204) return null;
     
     // Check content type before parsing JSON
     const contentType = response.headers.get("content-type");
     let data = {};
     
     if (contentType && contentType.includes("application/json")) {
+      const text = await response.text();
       try {
-        data = await response.json();
+        data = JSON.parse(text);
       } catch (parseError) {
         console.error("JSON parse error:", parseError);
-        const text = await response.text();
         throw new ApiError(
           `Invalid JSON response: ${text.substring(0, 200)}`,
           response.status,

@@ -8,17 +8,25 @@ import { auth } from "@/lib/firebase";
 export function useCurrentUser() {
   const { data: session, status } = useSession();
   const [firebaseUser, setFirebaseUser] = useState(null);
+  const [firebaseLoading, setFirebaseLoading] = useState(Boolean(auth));
 
   useEffect(() => {
     if (!auth) {
       setFirebaseUser(null);
+      setFirebaseLoading(false);
       return;
     }
-    const unsub = onAuthStateChanged(auth, setFirebaseUser);
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setFirebaseLoading(false);
+    }, () => {
+      setFirebaseUser(null);
+      setFirebaseLoading(false);
+    });
     return unsub;
   }, []);
 
-  if (status === "loading") {
+  if (status === "loading" || (!session?.user && firebaseLoading)) {
     return { userId: null, username: null, loading: true };
   }
 

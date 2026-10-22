@@ -130,8 +130,9 @@ export function CreateChat() {
   };
 
   const handleNewChat = async () => {
-    if (!sessionId) return;
+    if (!sessionId || isGenerating || isLoadingSession) return;
 
+    setIsLoadingSession(true);
     try {
       // Clear session on backend
       await clearSession(sessionId);
@@ -149,13 +150,14 @@ export function CreateChat() {
       setImages([]);
     } catch (err) {
       console.error("Failed to start new chat:", err);
+    } finally {
+      setIsLoadingSession(false);
     }
   };
 
   const handleGenerate = async () => {
     const text = input.trim();
-    if (!text && images.length === 0) return;
-    if (!sessionId) return;
+    if (!text || !sessionId || isGenerating || isLoadingSession) return;
 
     // Store images before clearing
     const imagesToUse = [...images];
@@ -235,7 +237,7 @@ export function CreateChat() {
     }
   };
 
-  const canSend = (input.trim() || images.length > 0) && !isGenerating;
+  const canSend = Boolean(input.trim() && sessionId) && !isGenerating && !isLoadingSession;
 
   if (isLoadingSession) {
     return (
@@ -253,6 +255,7 @@ export function CreateChat() {
           <button
             type="button"
             onClick={handleNewChat}
+            disabled={isGenerating || isLoadingSession}
             className="px-4 py-2 rounded-xl text-sm font-medium text-werbens-dark-cyan hover:bg-werbens-light-cyan/30 border border-werbens-dark-cyan/20 transition-all duration-200"
           >
             New Chat
@@ -270,7 +273,7 @@ export function CreateChat() {
             <p className="stagger-2 animate-fade-in-up text-base sm:text-lg text-werbens-text/70 max-w-md leading-relaxed">
               Describe what you want to{" "}
               <span className="gradient-text font-semibold">create</span>.
-              We'll automatically detect if you need text or image generation.
+              We&apos;ll automatically detect if you need text or image generation.
             </p>
             <p className="stagger-3 animate-fade-in-up mt-3 text-sm text-werbens-muted italic">
               e.g. &quot;Write a social post for our launch&quot; or &quot;Generate an image of a futuristic city&quot;

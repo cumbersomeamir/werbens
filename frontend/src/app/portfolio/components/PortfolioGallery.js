@@ -1136,7 +1136,7 @@ export function PortfolioGallery({ apiBase, catalog, error, initialCategorySlug 
               className="text-4xl font-semibold leading-none text-white sm:text-5xl"
               style={{ fontFamily: "Georgia, 'Times New Roman', serif", letterSpacing: 0 }}
             >
-              Let's build your brand story.
+              Let&apos;s build your brand story.
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300">
               Have a project in mind? Werbens can help turn it into ready-to-post creative work.
